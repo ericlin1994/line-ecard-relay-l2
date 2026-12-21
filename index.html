@@ -925,10 +925,13 @@ function trackShareEvent(){
     if(!TRACK_API) return;
     var slug = getParam('c');
     if(!slug) return;
-    function post(uid){
+    function post(p){
       try{
-        var body = JSON.stringify({slug:slug, target:'share', uid:uid||'',
-                                   ts:Date.now(), ua:navigator.userAgent, ref:'share'});
+        p = p || {};
+        var body = JSON.stringify({slug:slug, target:'share', uid:p.userId||'',
+                                   ts:Date.now(), ua:navigator.userAgent, ref:'share',
+                                   name:String(p.displayName||'').slice(0, 100),
+                                   pic:String(p.pictureUrl||'').slice(0, 300)});
         try{
           if(navigator.sendBeacon &&
              navigator.sendBeacon(TRACK_API, new Blob([body], {type:'text/plain;charset=utf-8'}))) return;
@@ -937,7 +940,7 @@ function trackShareEvent(){
                           body:body, keepalive:true}).catch(function(){});
       }catch(e){}
     }
-    liff.getProfile().then(function(p){ post(p && p.userId); }, function(){ post(''); });
+    liff.getProfile().then(function(p){ post(p); }, function(){ post(null); });
   }catch(e){}
 }
 
@@ -981,7 +984,7 @@ async function shareCard(){
       diag('本次送出類型：' + (typeof label2 !== 'undefined' ? label2 : label));
       try{
         const res = await liff.shareTargetPicker(msg, { isMultiple: true });
-        try{ if(res && res.isShared === true) trackShareEvent(); }catch(e){}
+        try{ if(res) trackShareEvent(); }catch(e){}   // LIFF SDK 成功回 {status:'success'}、取消回 undefined（沒有 isShared）
         if(res){ diag('shareTargetPicker 回傳成功，卡片已送出'); tip.textContent = '✅ 已送出，謝謝你幫忙分享！'; }
         else   { diag('使用者取消（回傳 null），沒有送出'); }
         // 分享流程頁只是用來取得 session 的中轉頁，用完就關掉（送出／取消都要）
